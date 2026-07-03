@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đã điểm danh rồi</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(160deg, #e65100, #f57f17);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .card {
+      background: white; border-radius: 20px;
+      padding: 40px 28px; max-width: 360px; width: 100%;
+      text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .icon { font-size: 4rem; margin-bottom: 12px; }
+    h1 { font-size: 1.3rem; color: #e65100; margin-bottom: 8px; }
+    .name { font-size: 1.1rem; font-weight: bold; color: #1a237e; margin-bottom: 4px; }
+    .sub { font-size: 0.85rem; color: #5c6bc0; margin-bottom: 20px; }
+    .info-box { background: #fff3e0; border-radius: 12px; padding: 14px; font-size: 0.9rem; color: #e65100; margin-bottom: 16px; }
+    .time-badge { display:inline-block; background:#fff3e0; color:#e65100; padding:6px 18px; border-radius:20px; font-weight:600; }
+    .note { margin-top: 16px; font-size: 0.78rem; color: #9fa8da; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">⚠️</div>
+  <h1>Bạn đã điểm danh rồi!</h1>
+  <div class="name">{{ member.name }}</div>
+  <div class="sub">
+    {% if member.title %}{{ member.title }}{% endif %}
+    {% if member.unit %} — {{ member.unit }}{% endif %}
+  </div>
+  <div class="info-box">
+    📋 {{ meeting.title }}<br>
+    🕐 Đã điểm danh lúc: <strong>{{ att.checked_in_at.strftime('%H:%M:%S, %d/%m/%Y') }}</strong>
+  </div>
+  <div class="note">Bạn đã được ghi nhận có mặt. Không cần điểm danh lại.</div>
+</div>
+</body>
+</html>

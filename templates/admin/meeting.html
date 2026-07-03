@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard – {{ meeting.title }}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #0d1340; color: white; min-height: 100vh; }
+    .header {
+      background: linear-gradient(135deg, #1a237e, #0d1340);
+      padding: 18px 30px; border-bottom: 1px solid #283593;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { font-size: 1.4rem; }
+    .header .meta { color: #9fa8da; font-size: 0.9rem; margin-top: 4px; }
+    .btn { padding: 8px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.9rem; text-decoration: none; display: inline-block; }
+    .btn-back { background: #283593; color: #c5cae9; }
+    .btn-close { background: #c62828; color: white; }
+
+    .qr-section {
+      display: flex; align-items: center; gap: 28px;
+      background: white; color: #1a237e;
+      margin: 20px 30px; border-radius: 16px; padding: 22px 28px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .qr-section img { width: 150px; height: 150px; border-radius: 8px; flex-shrink: 0; }
+    .qr-info h2 { font-size: 1.1rem; margin-bottom: 8px; }
+    .qr-info p { font-size: 0.88rem; color: #5c6bc0; line-height: 1.7; }
+    .qr-link { display:inline-block; margin-top:8px; background:#e8eaf6; color:#3949ab; padding:6px 12px; border-radius:8px; font-size:0.82rem; word-break:break-all; }
+    .btn-download { display:inline-block; margin-top:10px; background:#3949ab; color:white; padding:7px 16px; border-radius:8px; text-decoration:none; font-size:0.85rem; cursor:pointer; border:none; }
+
+    .stats { display: flex; gap: 16px; padding: 0 30px 16px; }
+    .stat-box { flex:1; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:18px; text-align:center; }
+    .stat-num { font-size: 3rem; font-weight: bold; line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: 0.85rem; color: #9fa8da; }
+    .green .stat-num { color: #66bb6a; }
+    .green { border-color: #43a047 !important; }
+
+    .progress-bar { margin: 0 30px 20px; background: rgba(255,255,255,0.1); border-radius: 10px; height: 8px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #43a047, #66bb6a); border-radius: 10px; transition: width 0.5s ease; width: 0%; }
+
+    .content { padding: 0 30px 30px; }
+    .section-title { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1px; color: #7986cb; margin-bottom: 10px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: rgba(57,73,171,0.3); padding: 10px 14px; text-align: left; font-size: 0.82rem; color: #9fa8da; text-transform: uppercase; }
+    td { padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }
+    tr:hover td { background: rgba(255,255,255,0.04); }
+    .badge-time { background: rgba(67,160,71,0.2); color: #66bb6a; padding: 3px 10px; border-radius: 20px; font-size: 0.82rem; }
+    .btn-del { background: rgba(198,40,40,0.3); color: #ef9a9a; border: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+    .btn-del:hover { background: rgba(198,40,40,0.6); }
+    .empty-msg { text-align: center; color: #5c6bc0; padding: 40px 0; font-size: 0.9rem; }
+    .new-row { animation: flashGreen 1s ease; }
+    @keyframes flashGreen { from{background:rgba(67,160,71,0.3)} to{background:transparent} }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    .footer { text-align:center; color:#3949ab; font-size:0.8rem; padding:15px; border-top:1px solid rgba(255,255,255,0.05); }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>📋 {{ meeting.title }}</h1>
+    <div class="meta">
+      🕐 {{ meeting.date.strftime('%H:%M, %d/%m/%Y') }}
+      {% if meeting.location %} &nbsp;|&nbsp; 📍 {{ meeting.location }}{% endif %}
+      &nbsp;|&nbsp;
+      {% if meeting.status == 'active' %}
+        <span class="pulse">🟢 Đang mở điểm danh</span>
+      {% else %}🔴 Đã kết thúc{% endif %}
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    {% if meeting.status == 'active' %}
+    <form method="POST" action="/meeting/{{ meeting.id }}/close">
+      <button type="submit" class="btn btn-close" onclick="return confirm('Kết thúc cuộc họp?')">⏹ Kết thúc họp</button>
+    </form>
+    {% endif %}
+    <a href="/" class="btn btn-back">← Trang chủ</a>
+  </div>
+</div>
+
+<!-- QR -->
+{% if meeting.qr_code %}
+<div class="qr-section">
+  <img src="{{ meeting.qr_code }}" alt="QR cuộc họp" id="qr-img">
+  <div class="qr-info">
+    <h2>📱 Mã QR điểm danh</h2>
+    <p>
+      ✅ Chiếu lên màn hình / máy chiếu<br>
+      ✅ Hoặc gửi ảnh qua <strong>Zalo nhóm</strong><br>
+      ✅ Mọi người quét → tự điền tên → xác nhận
+    </p>
+    <div class="qr-link">🔗 {{ join_url }}</div>
+    <button class="btn-download" onclick="downloadQR()">💾 Tải ảnh QR về</button>
+  </div>
+</div>
+{% endif %}
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat-box green">
+    <div class="stat-num" id="cnt-attended">{{ attendances|length }}</div>
+    <div class="stat-label">✅ Đã điểm danh</div>
+  </div>
+  <div class="stat-box" style="border-color:#7986cb;">
+    <div class="stat-num" id="cnt-people" style="color:#9fa8da;">—</div>
+    <div class="stat-label">👥 Người mới nhất</div>
+  </div>
+</div>
+
+<div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+<!-- TABLE -->
+<div class="content">
+  <div class="section-title">✅ Danh sách đã điểm danh</div>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Họ và tên</th><th>Chức vụ</th><th>Đơn vị</th><th>Giờ vào</th><th></th></tr>
+    </thead>
+    <tbody id="attended-list">
+      {% if attendances %}
+        {% for a in attendances %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ a.member.name }}</strong></td>
+          <td>{{ a.member.title or '—' }}</td>
+          <td>{{ a.member.unit or '—' }}</td>
+          <td><span class="badge-time">✅ {{ a.checked_in_at.strftime('%H:%M:%S') }}</span></td>
+          <td>
+            <form method="POST" action="/meeting/{{ meeting.id }}/delete-attendance/{{ a.id }}">
+              <button type="submit" class="btn-del" onclick="return confirm('Xóa?')">🗑</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      {% else %}
+        <tr><td colspan="6" class="empty-msg">Đang chờ người điểm danh...</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<div class="footer">Tự động cập nhật mỗi 4 giây</div>
+
+<script>
+let prevCount = {{ attendances|length }};
+
+function downloadQR() {
+  const img = document.getElementById('qr-img');
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'QR-DiemdanhHop.png';
+  a.click();
+}
+
+function refresh() {
+  fetch('/api/meeting/{{ meeting.id }}/status')
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('cnt-attended').textContent = data.attended;
+      if (data.list.length > 0) {
+        document.getElementById('cnt-people').textContent = data.list[0].name;
+      }
+
+      if (data.list.length === 0) {
+        document.getElementById('attended-list').innerHTML =
+          '<tr><td colspan="6" class="empty-msg">Đang chờ người điểm danh...</td></tr>';
+        return;
+      }
+      const isNew = data.attended > prevCount;
+      document.getElementById('attended-list').innerHTML = data.list.map((a, i) => `
+        <tr class="${i === 0 && isNew ? 'new-row' : ''}">
+          <td>${i+1}</td>
+          <td><strong>${a.name}</strong></td>
+          <td>${a.title || '—'}</td>
+          <td>${a.unit || '—'}</td>
+          <td><span class="badge-time">✅ ${a.time}</span></td>
+          <td></td>
+        </tr>
+      `).join('');
+      prevCount = data.attended;
+    });
+}
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>
