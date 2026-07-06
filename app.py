@@ -165,6 +165,72 @@ def join_submit(meeting_id):
     return render_template('join_success.html', member=member, meeting=meeting)
 
 if __name__ == '__main__':
+    @app.route('/thanh-phan')
+def thanh_phan():
+    from models import ExpectedMember
+    members = ExpectedMember.query.filter_by(active=True).order_by(
+        ExpectedMember.unit, ExpectedMember.title).all()
+    groups = {}
+    for m in members:
+        groups.setdefault(m.unit, []).append(m)
+    return render_template('admin/thanh_phan.html', groups=groups, members=members)
+
+@app.route('/thanh-phan/add', methods=['POST'])
+def add_expected():
+    from models import ExpectedMember
+    m = ExpectedMember(
+        name=request.form.get('name','').strip(),
+        title=request.form.get('title','').strip(),
+        unit=request.form.get('unit','').strip(),
+        phone=request.form.get('phone','').strip()
+    )
+    db.session.add(m)
+    db.session.commit()
+    flash(f'Da them: {m.name}', 'success')
+    return redirect(url_for('thanh_phan'))
+
+@app.route('/thanh-phan/edit/<int:mid>', methods=['POST'])
+def edit_expected(mid):
+    from models import ExpectedMember
+    m = ExpectedMember.query.get_or_404(mid)
+    m.name  = request.form.get('name', m.name).strip()
+    m.title = request.form.get('title', m.title).strip()
+    m.unit  = request.form.get('unit', m.unit).strip()
+    m.phone = request.form.get('phone', m.phone).strip()
+    db.session.commit()
+    flash(f'Da cap nhat: {m.name}', 'success')
+    return redirect(url_for('thanh_phan'))
+
+@app.route('/thanh-phan/delete/<int:mid>', methods=['POST'])
+def delete_expected(mid):
+    from models import ExpectedMember
+    m = ExpectedMember.query.get_or_404(mid)
+    m.active = False
+    db.session.commit()
+    flash(f'Da xoa: {m.name}', 'info')
+    return redirect(url_for('thanh_phan'))
+
+@app.route('/meeting/<int:meeting_id>/thong-ke')
+def thong_ke(meeting_id):
+    from models import ExpectedMember
+    meeting = Meeting.query.get_or_404(meeting_id)
+    attendances = Attendance.query.filter_by(meeting_id=meeting_id).all()
+    attended_names = {a.member.name.strip().lower() for a in attendances}
+    all_expected = ExpectedMember.query.filter_by(active=True).order_by(
+        ExpectedMember.unit, ExpectedMember.title).all()
+    GROUP_ORDER = ['Bi thu chi bo', 'Truong thon', 'Truong ban CTMT']
+    groups = {g: {'present': [], 'absent': []} for g in GROUP_ORDER}
+    for m in all_expected:
+        group = m.title if m.title in GROUP_ORDER else 'Khac'
+        if group not in groups:
+            groups[group] = {'present': [], 'absent': []}
+        if m.name.strip().lower() in attended_names:
+            groups[group]['present'].append(m)
+        else:
+            groups[group]['absent'].append(m)
+    return render_template('admin/thong_ke.html',
+        meeting=meeting, groups=groups, group_order=GROUP_ORDER,
+        total_expected=len(all_expected), total_attended=len(attendances))
     with app.app_context():
         os.makedirs('static/qr', exist_ok=True)
         db.create_all()
