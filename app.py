@@ -165,7 +165,7 @@ def join_submit(meeting_id):
     return render_template('join_success.html', member=member, meeting=meeting)
 
 if __name__ == '__main__':
-    @app.route('/thanh-phan')
+   @app.route('/thanh-phan')
 def thanh_phan():
     from models import ExpectedMember
     members = ExpectedMember.query.filter_by(active=True).order_by(
@@ -231,10 +231,12 @@ def thong_ke(meeting_id):
     return render_template('admin/thong_ke.html',
         meeting=meeting, groups=groups, group_order=GROUP_ORDER,
         total_expected=len(all_expected), total_attended=len(attendances))
+
+if __name__ == '__main__':
     with app.app_context():
         os.makedirs('static/qr', exist_ok=True)
         db.create_all()
         print(f"\n✅ Hệ thống điểm danh khởi động!")
         print(f"📡 Địa chỉ: {get_base_url()}\n")
-    port = int(os.environ.get('PORT', 5000))
+    port = int(os.environ.get('PORT', 8080))
     app.run(host='0.0.0.0', port=port, debug=False)
