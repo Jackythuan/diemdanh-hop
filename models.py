@@ -29,3 +29,12 @@ class Attendance(db.Model):
 
     meeting = db.relationship('Meeting', backref='attendances')
     member = db.relationship('Member', backref='attendances')
+  
+class ExpectedMember(db.Model):  
+    id = db.Column(db.Integer, primary_key=True)  
+    name = db.Column(db.String(100), nullable=False)  
+    title = db.Column(db.String(100), default='')  
+    unit = db.Column(db.String(100), default='')  
+    phone = db.Column(db.String(20), default='')  
+    active = db.Column(db.Boolean, default=True)  
+    created_at = db.Column(db.DateTime, default=datetime.now) 
